@@ -58,6 +58,16 @@ function unsupportedZone(zone) {
   return new Invalid("unsupported zone", `the zone "${zone.name}" is not supported`);
 }
 
+// DateTime.invalid() does not take a zone, so factories that already have an
+// unsupported zone would otherwise fall back to Settings.defaultZone.
+function invalidDateTimeForZone(zone) {
+  const invalid = unsupportedZone(zone);
+  if (Settings.throwOnInvalid) {
+    throw new InvalidDateTimeError(invalid);
+  }
+  return new DateTime({ invalid, zone });
+}
+
 // we cache week data on the DT object and this intermediates the cache
 /**
  * @ignore
@@ -440,7 +450,7 @@ function guessOffsetForZone(zone) {
 function quickDT(obj, opts) {
   const zone = normalizeZone(opts.zone, Settings.defaultZone);
   if (!zone.isValid) {
-    return DateTime.invalid(unsupportedZone(zone));
+    return invalidDateTimeForZone(zone);
   }
 
   const loc = Locale.fromObject(opts);
@@ -707,7 +717,7 @@ export default class DateTime {
 
     const zoneToUse = normalizeZone(options.zone, Settings.defaultZone);
     if (!zoneToUse.isValid) {
-      return DateTime.invalid(unsupportedZone(zoneToUse));
+      return invalidDateTimeForZone(zoneToUse);
     }
 
     return new DateTime({
@@ -805,7 +815,7 @@ export default class DateTime {
     obj = obj || {};
     const zoneToUse = normalizeZone(opts.zone, Settings.defaultZone);
     if (!zoneToUse.isValid) {
-      return DateTime.invalid(unsupportedZone(zoneToUse));
+      return invalidDateTimeForZone(zoneToUse);
     }
 
     const loc = Locale.fromObject(opts);
@@ -1594,7 +1604,7 @@ export default class DateTime {
     if (zone.equals(this.zone)) {
       return this;
     } else if (!zone.isValid) {
-      return DateTime.invalid(unsupportedZone(zone));
+      return invalidDateTimeForZone(zone);
     } else {
       let newTS = this.ts;
       let wasHole = false;

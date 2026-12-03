@@ -43,6 +43,32 @@ test("invalid zones result in invalid dates", () => {
   expect(DateTime.fromMillis(0, { zone: "America/Lasers" }).invalidReason).toBe("unsupported zone");
 });
 
+// #1859: an unsupported zone must stay on the DateTime, not be replaced by the default zone
+test("invalid zones are kept on the resulting DateTime", () => {
+  const zone = "Invalid/Zone";
+  const created = [
+    DateTime.local({ zone }),
+    DateTime.local(2024, 1, 1, { zone }),
+    DateTime.fromObject({ year: 2024 }, { zone }),
+    DateTime.fromJSDate(new Date(0), { zone }),
+    DateTime.now().setZone(zone),
+    DateTime.fromISO("2024-01-01T00:00", { zone }),
+    DateTime.fromRFC2822("Mon, 01 Jan 2024 00:00:00 +0000", { zone }),
+    DateTime.fromHTTP("Mon, 01 Jan 2024 00:00:00 GMT", { zone }),
+    DateTime.fromSQL("2024-01-01 00:00:00", { zone }),
+    DateTime.fromFormat("2024-01-01", "yyyy-MM-dd", { zone }),
+    DateTime.fromMillis(0, { zone }),
+    DateTime.fromSeconds(0, { zone }),
+  ];
+
+  for (const dt of created) {
+    expect(dt.isValid).toBe(false);
+    expect(dt.invalidReason).toBe("unsupported zone");
+    expect(dt.zone.isValid).toBe(false);
+    expect(dt.zone.name).not.toBe(Settings.defaultZone.name);
+  }
+});
+
 test("Invalid DateTimes tell you why", () => {
   expect(organic1.invalidReason).toBe("unit out of range");
   expect(organic2.invalidReason).toBe("mismatched weekday");
